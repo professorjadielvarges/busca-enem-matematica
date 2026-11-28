@@ -784,16 +784,17 @@ const fmt = (x,d=1) => x.toFixed(d).replace(".",",");
 const toast = t => { const e=$("#toast"); e.textContent=t; e.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>e.hidden=true,3200); };
 
 /* áreas: cor e ícone */
-const AREAS = [
+const AREAS0 = [
   {nome:"Conhecimentos numéricos", curto:"Números", c:"--a1", s:"--a1s", ic:'<path d="M9 4 7 20M17 4l-2 16M4 9h16M3 15h16"/>'},
   {nome:"Conhecimentos geométricos", curto:"Geometria", c:"--a2", s:"--a2s", ic:'<path d="M12 4 21 19H3Z"/>'},
   {nome:"Conhecimentos de estatística e probabilidade", curto:"Estatística e probabilidade", c:"--a3", s:"--a3s", ic:'<path d="M5 20V11M12 20V5M19 20v-6"/>'},
   {nome:"Conhecimentos algébricos", curto:"Álgebra", c:"--a4", s:"--a4s", ic:'<path d="M5 7l8 10M13 7 5 17M16 17c3-1 4-4 4-6"/>'},
   {nome:"Conhecimentos de geometria analítica", curto:"Geometria analítica", c:"--a5", s:"--a5s", ic:'<path d="M4 20V4M4 20h16"/><circle cx="14" cy="10" r="3.2"/>'}];
+const AREAS = [0,3,2,1,4].map(i=>AREAS0[i]);
 const AREA = Object.fromEntries(AREAS.map(a=>[a.nome,a]));
 const icone = (a,t=24) => `<svg viewBox="0 0 24 24" width="${t}" height="${t}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${a.ic}</svg>`;
 const cores = a => `--c:var(${a.c});--s:var(${a.s})`;
-const areaDoConteudo = c => AREA[DADOS.areaDe[c]] || AREAS[0];
+const areaDoConteudo = c => AREA[DADOS.areaDe[c]] || AREAS0[0];
 
 /* vetores prontos (int8 + escala por linha) */
 function dec(b64, e){ const bin=atob(b64), n=e.length, out=new Float32Array(n*DIM);
@@ -869,7 +870,7 @@ function desenharBanco(){
 let destaque=[];   // índices em ordem de ranking
 function desenharMapa(){
   const S=1000, P=34, X=v=>P+v*(S-2*P), Y=v=>P+(1-v)*(S-2*P), alvo=new Map(destaque.map((k,r)=>[k,r]));
-  const pts=Q.map((q,k)=>{ const a=AREA[q.area]||AREAS[0], r=alvo.get(k), on=r!==undefined, vis=passa(q);
+  const pts=Q.map((q,k)=>{ const a=AREA[q.area]||AREAS0[0], r=alvo.get(k), on=r!==undefined, vis=passa(q);
     const raio=on?(r<5?26:19):10, op=destaque.length?(on?1:.32):(vis?.85:.3);
     return {k,r,html:`<circle cx="${X(MAPA[k][0]).toFixed(1)}" cy="${Y(MAPA[k][1]).toFixed(1)}" r="${raio}" fill="var(${a.c})" opacity="${op}"${on?' stroke="var(--card2)" stroke-width="5"':''} data-k="${k}"></circle>`}; });
   pts.sort((p,q)=>(p.r!==undefined)-(q.r!==undefined) || (q.r??0)-(p.r??0));
@@ -1001,7 +1002,7 @@ function nivelRel(k,rel){
   const n=rel>=0.8?3:rel>=0.5?2:1, txt=["","Relacionada","Parecida","Muito parecida"][n];
   return `<span class="rel n${n}" title="O quanto esta questão combina com a busca, comparada com a primeira da lista"><span class="pts" aria-hidden="true">${[1,2,3].map(i=>`<i class="${i<=n?"on":""}"></i>`).join("")}</span>${txt}</span>`; }
 function cartao(k,rank,rel){
-  const q=Q[k], a=AREA[q.area]||AREAS[0];
+  const q=Q[k], a=AREA[q.area]||AREAS0[0];
   const c0=q.cont[0];
   return `<article class="card q" style="${cores(a)}" data-k="${k}">
     <div class="lado"><span class="rk-b${rank?"":" sem"}">${rank||`<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${a.ic}</svg>`}</span></div>
@@ -1131,7 +1132,7 @@ function vistaConteudos(){
     return `<section class="card bloco" style="${cores(a)}"><div class="bloco-cab"><span class="ic">${icone(a,20)}</span><h3>${esc(a.curto)}</h3></div>
       ${cs.map(c=>`<button type="button" class="item" data-cont="${esc(c)}"><span>${esc(c)}</span><span class="num">${n[c]}</span><span class="mini"><i style="width:${100*n[c]/mx}%"></i></span></button>`).join("")}</section>`; }).join("")}</div>`;
 }
-const corComp={C1:AREAS[0],C2:AREAS[1],C3:AREAS[1],C4:AREAS[3],C5:AREAS[3],C6:AREAS[2],C7:AREAS[2]};
+const corComp={C1:AREAS0[0],C2:AREAS0[1],C3:AREAS0[1],C4:AREAS0[3],C5:AREAS0[3],C6:AREAS0[2],C7:AREAS0[2]};
 function vistaHabilidades(){
   if(estado.habilidade){ const h=estado.habilidade; const ord=porRotulo(h,q=>q.hab.includes(h)).filter(k=>passa(Q[k]));
     listaEtiqueta(h,esc(DADOS.matriz[h]),ord,q=>q.hab[0]===h?"habilidade principal":"também mobiliza");
@@ -1293,20 +1294,20 @@ document.addEventListener("click",e=>{
 function vistaComo(){
   destaque=[]; const M=DADOS.qualidade;
   const passos=[
-    {t:"Questão",d:"Enunciado e alternativas das 714 questões, conferidos com as provas oficiais.",a:AREAS[0],ic:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>'},
-    {t:"Etiquetas",d:"Conteúdos, o que a questão pede, palavras-chave e buscas típicas; a habilidade é a classificação oficial do Inep (nas questões de 2026, a indicada pela pesquisa, até o Inep divulgar a oficial).",a:AREAS[3],ic:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>'},
-    {t:"Vetor",d:"O Qwen transforma cada questão em 1.024 números que guardam o significado.",a:AREAS[1],ic:'<path d="M4 18 10 6l4 8 2-4 4 8"/>'},
-    {t:"Busca",d:"A busca é comparada com os vetores prontos e com as palavras da questão.",a:AREAS[2],ic:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/>'},
-    {t:"Resultado",d:"As questões mais próximas aparecem primeiro e acendem no mapa.",a:AREAS[4],ic:'<path d="M5 12l5 5L20 7"/>'}];
+    {t:"Questão",d:"Enunciado e alternativas das 714 questões, conferidos com as provas oficiais.",a:AREAS0[0],ic:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>'},
+    {t:"Etiquetas",d:"Conteúdos, o que a questão pede, palavras-chave e buscas típicas; a habilidade é a classificação oficial do Inep (nas questões de 2026, a indicada pela pesquisa, até o Inep divulgar a oficial).",a:AREAS0[3],ic:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>'},
+    {t:"Vetor",d:"O Qwen transforma cada questão em 1.024 números que guardam o significado.",a:AREAS0[1],ic:'<path d="M4 18 10 6l4 8 2-4 4 8"/>'},
+    {t:"Busca",d:"A busca é comparada com os vetores prontos e com as palavras da questão.",a:AREAS0[2],ic:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/>'},
+    {t:"Resultado",d:"As questões mais próximas aparecem primeiro e acendem no mapa.",a:AREAS0[4],ic:'<path d="M5 12l5 5L20 7"/>'}];
   const barras=(lista)=>`<div class="cmpbar">${lista.map(([r,v,c])=>`<div><span>${r}</span><span class="t"><i style="width:${v*10}%;background:var(${c})"></i></span><b>${fmt(v)}</b></div>`).join("")}</div>`;
   $("#vista").innerHTML=`<div style="display:flex;flex-direction:column;gap:18px">
    <section class="card rail painel"><span class="eyebrow">Do enunciado ao resultado</span>
      <div class="fluxo">${passos.map((p,i)=>`<div class="passo${i===3?" aqui":""}" style="${cores(p.a)}">${i===3?'<span class="selo">VOCÊ ESTÁ AQUI</span>':""}<span class="ic">${icone(p,26)}</span><div><span class="rot">${p.t}</span><p>${p.d}</p></div></div>`).join("")}</div></section>
    <section class="card painel"><h2>Qualidade medida</h2><p class="lead">Das 10 primeiras questões que a busca traz, quantas são do conteúdo certo. O número grande é o do site, medido nas 670 questões de 2011 a 2025; as barras mostram o efeito das etiquetas nas 405 questões de 2011 a 2019, medido com o gabarito conferido pelo autor.</p>
      <div class="medidas">
-       <div class="medida" style="${cores(AREAS[0])}"><span class="eyebrow">Busca por conteúdo</span><span class="num" style="color:var(--c)">${fmt(M.tema_site)}<span class="de"> de 10</span></span><p>com as etiquetas e a fusão de palavras e significado</p>${barras([["405 questões, só enunciado",M.tema_antes,"--line"],["405 questões, com etiquetas",M.tema_depois,"--a1"]])}</div>
-       <div class="medida" style="${cores(AREAS[2])}"><span class="eyebrow">Questões parecidas</span><span class="num" style="color:var(--c)">${fmt(M.par_site)}<span class="de"> de 10</span></span><p>pelo significado, com os vetores prontos, sem baixar nada</p>${barras([["405 questões, só enunciado",M.par_antes,"--line"],["405 questões, com etiquetas",M.par_depois,"--a3"]])}</div>
-       <div class="medida" style="${cores(AREAS[3])}"><span class="eyebrow">Etiquetas conferidas</span><span class="num" style="color:var(--c)">${M.conf_ok}<span class="de"> de ${M.conf_n}</span></span><p>questões sorteadas sem nenhum conteúdo errado, conferidas pelo autor (com 95% de confiança, o acerto no banco inteiro fica entre 97,1% e 99,99%)</p></div>
+       <div class="medida" style="${cores(AREAS0[0])}"><span class="eyebrow">Busca por conteúdo</span><span class="num" style="color:var(--c)">${fmt(M.tema_site)}<span class="de"> de 10</span></span><p>com as etiquetas e a fusão de palavras e significado</p>${barras([["405 questões, só enunciado",M.tema_antes,"--line"],["405 questões, com etiquetas",M.tema_depois,"--a1"]])}</div>
+       <div class="medida" style="${cores(AREAS0[2])}"><span class="eyebrow">Questões parecidas</span><span class="num" style="color:var(--c)">${fmt(M.par_site)}<span class="de"> de 10</span></span><p>pelo significado, com os vetores prontos, sem baixar nada</p>${barras([["405 questões, só enunciado",M.par_antes,"--line"],["405 questões, com etiquetas",M.par_depois,"--a3"]])}</div>
+       <div class="medida" style="${cores(AREAS0[3])}"><span class="eyebrow">Etiquetas conferidas</span><span class="num" style="color:var(--c)">${M.conf_ok}<span class="de"> de ${M.conf_n}</span></span><p>questões sorteadas sem nenhum conteúdo errado, conferidas pelo autor (com 95% de confiança, o acerto no banco inteiro fica entre 97,1% e 99,99%)</p></div>
      </div></section></div>`;
 }
 
@@ -1410,7 +1411,7 @@ function fecharJanelaUI(){ if(history.state&&history.state.jan) history.back(); 
 function passoJanela(d){ const i=listaAtual.indexOf(jAtual); if(i<0) return; const n=listaAtual[i+d]; if(n!==undefined){ jAtual=n; jResp=null; jGab=false; desenharJanela(); syncURL(); } }
 function desenharJanela(){
   if(jAtual!==null&&precisaFigs(Q[jAtual])&&!window.FIGS2020){ const kk=jAtual; garanteFigs().then(()=>{ if(jAtual===kk) desenharJanela(); }).catch(()=>toast("Não foi possível carregar as figuras. Verifique a internet.")); }
-  const k=jAtual, q=Q[k], a=AREA[q.area]||AREAS[0], i=listaAtual.indexOf(k), mostra=jGab||jResp!==null;
+  const k=jAtual, q=Q[k], a=AREA[q.area]||AREAS0[0], i=listaAtual.indexOf(k), mostra=jGab||jResp!==null;
   const base=linha(VD,k), viz=Q.map((_,j)=>[j,j===k?-9:dotRow(VD,j,base)]).sort((x,y)=>y[1]-x[1]).slice(0,4).map(x=>x[0]);
   const temImg=(q.figs||[]).some(g=>g.L);
   const alts=q.alt.map((t,n)=>{ const L="ABCDE"[n], cls=mostra&&L===q.gab?"certa":(jResp===L&&L!==q.gab?"errada":"");
@@ -1453,7 +1454,7 @@ $("#veu").addEventListener("click",e=>{
 let cVolta=null;
 function abrirCamada(html){ cVolta=document.activeElement; const c=$("#camada"); c.innerHTML=html; c.hidden=false; document.body.classList.add("travado"); c.scrollTop=0; c.querySelector(".cFechar")?.focus({preventScroll:true}); }
 function fecharCamada(){ const c=$("#camada"); if(c.hidden) return; c.hidden=true; c.innerHTML=""; if(jAtual===null) document.body.classList.remove("travado"); const v=(cVolta&&document.contains(cVolta))?cVolta:$("#jGab"); v?.focus?.({preventScroll:true}); }
-function abrirGabarito(){ const q=Q[jAtual], a=AREA[q.area]||AREAS[0], n="ABCDE".indexOf(q.gab);
+function abrirGabarito(){ const q=Q[jAtual], a=AREA[q.area]||AREAS0[0], n="ABCDE".indexOf(q.gab);
   const res=jResp===null?"":(jResp===q.gab?`<p class="gab-res ok">Você marcou ${jResp} e acertou.</p>`:`<p class="gab-res no">Você marcou ${jResp}. A resposta certa é ${q.gab}.</p>`);
   const g=(q.figs||[]).find(x=>x.L===q.gab);
   const corpo=g?`<span class="alt-img" style="flex:1"><img src="${FIGSRC(g)}" width="${g.w}" height="${g.h}" alt="Alternativa ${q.gab}" style="width:${Math.round(g.pt*altK(q))}px"></span>`:(q.alt[n]?`<p>${fmtMat(q.alt[n])}</p>`:`<p class="alt-vazia">A alternativa ${q.gab} está na imagem da questão.</p>`);
