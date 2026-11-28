@@ -201,7 +201,7 @@ body:not([data-v="buscar"]) .hero h1{font-size:clamp(28px,4vw,44px)}
 .mapa circle{cursor:pointer;transition:opacity .25s}
 .mapa circle:hover{stroke:var(--ink);stroke-width:4}
 .mapa .rk{font-family:var(--f-data);font-size:30px;paint-order:stroke;stroke:var(--card2);stroke-width:6px;font-weight:800;fill:var(--ink);pointer-events:none}
-.pede br{display:block;content:"";margin-top:5px} .legenda{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--muted)}
+.pede br{display:block;content:"";margin-top:5px} .legenda{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px;font-size:12px;color:var(--muted)}
 .legenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .filtros{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .filtros label{font-size:12px;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:6px}
@@ -638,6 +638,13 @@ body:not([data-v="buscar"]) #banco{display:none}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--rel:#E2C08C;--rel-s:#2D2518;--rel-b:#5E4A28} }
 :root[data-theme="dark"]{--rel:#E2C08C;--rel-s:#2D2518;--rel-b:#5E4A28}
 .ficha .tag.cr{color:var(--rel);background:var(--rel-s);border:1.5px solid var(--rel-b);font-weight:600}
+
+.pede-lista{list-style:none;margin:12px 0 10px;padding:0;display:flex;flex-direction:column;gap:6px}
+.pede-lista li{position:relative;padding:8px 12px 8px 16px;border-radius:10px;background:var(--card2);border:1px solid var(--line);font-size:13px;line-height:1.45;color:var(--tre);cursor:default;transition:transform .22s cubic-bezier(.2,.8,.2,1),background .22s,color .22s,border-color .22s}
+.pede-lista li::before{content:"";position:absolute;left:6px;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--line);transition:background .22s}
+.pede-lista li:hover{transform:translateX(6px);background:var(--a1s);border-color:color-mix(in srgb,var(--accent) 35%,var(--line));color:var(--ink)}
+.pede-lista li:hover::before{background:var(--accent)}
+@media (prefers-reduced-motion: reduce){ .pede-lista li{transition:none} .pede-lista li:hover{transform:none} }
 </style>
 
 <div class="wrap">
@@ -943,8 +950,8 @@ function cartaoMapa(){
   return `<aside class="card rail mapa-card"><div class="pad">
     <div class="titulo-res"><span class="eyebrow">Mapa das questões</span><span class="cont">${destaque.length?`${Math.min(destaque.length,30)} em destaque`:`${N} pontos`}</span></div>
     ${desenharMapa()}
-    <p class="pede">Cada ponto é uma questão.<br>Questões que tratam do mesmo assunto ficam perto umas das outras, mesmo quando usam palavras diferentes.<br>Os nomes mostram o assunto de cada região.<br>Os números marcam as 5 primeiras da busca.<br>Passe o mouse sobre um ponto para ver a questão; toque para ver as parecidas.</p>
-    <div class="legenda">${AREAS.map(a=>`<span><i style="background:var(${a.c})"></i>${esc(a.curto)}</span>`).join("")}</div>
+    <ul class="pede-lista">${["Cada ponto é uma questão.","Questões que tratam do mesmo assunto ficam perto umas das outras, mesmo quando usam palavras diferentes.","Os nomes mostram o assunto de cada região.","Os números marcam as 5 primeiras da busca.","Passe o mouse sobre um ponto para ver a questão; toque para ver as parecidas."].map(t=>`<li>${t}</li>`).join("")}</ul>
+    <div class="legenda">${[...AREAS].sort((x,y)=>x.curto.localeCompare(y.curto,"pt")).map(a=>`<span><i style="background:var(${a.c})"></i>${esc(a.curto)}</span>`).join("")}</div>
   </div></aside>`;
 }
 
@@ -1526,10 +1533,14 @@ function abrirTour(){
   tourI=0; tourEl=document.createElement("div"); tourEl.className="tour"; tourEl.setAttribute("role","dialog"); tourEl.setAttribute("aria-modal","true"); tourEl.setAttribute("aria-label","Tour do site");
   tourEl.innerHTML=`<div class="tour-bloq"></div><div class="tour-luz"></div><div class="tour-card" aria-live="polite"></div>`;
   document.body.appendChild(tourEl); tourEl.querySelector(".tour-bloq").addEventListener("click",()=>fecharTour());
-  addEventListener("resize",tourPos); addEventListener("keydown",tourTecla,true); tourMostra();
+  addEventListener("resize",tourPos); addEventListener("keydown",tourTecla,true);
+  addEventListener("wheel",tourTrava,{passive:false,capture:true}); addEventListener("touchmove",tourTrava,{passive:false,capture:true}); addEventListener("scroll",tourPos,{passive:true});
+  tourMostra();
 }
-function fecharTour(){ if(!tourEl) return; try{localStorage.setItem("tourVisto","1");}catch(e){} removeEventListener("resize",tourPos); removeEventListener("keydown",tourTecla,true); tourEl.remove(); tourEl=null; $("#q")?.focus({preventScroll:true}); }
-function tourTecla(e){ if(!tourEl) return; if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); fecharTour(); } else if(e.key==="ArrowRight"){ e.preventDefault(); tourVai(1); } else if(e.key==="ArrowLeft"){ e.preventDefault(); tourVai(-1); } }
+function fecharTour(){ if(!tourEl) return; try{localStorage.setItem("tourVisto","1");}catch(e){} removeEventListener("resize",tourPos); removeEventListener("keydown",tourTecla,true); removeEventListener("wheel",tourTrava,{capture:true}); removeEventListener("touchmove",tourTrava,{capture:true}); removeEventListener("scroll",tourPos); tourEl.remove(); tourEl=null; $("#q")?.focus({preventScroll:true}); }
+/* durante o tour, quem rola a página é o tour: roda do mouse, toque e teclas de rolagem ficam travados */
+function tourTrava(e){ if(tourEl){ e.preventDefault(); } }
+function tourTecla(e){ if(!tourEl) return; if([" ","PageUp","PageDown","Home","End","ArrowUp","ArrowDown"].includes(e.key)&&!e.target.closest?.("button")){ e.preventDefault(); e.stopPropagation(); return; } if([" ","PageUp","PageDown","Home","End","ArrowUp","ArrowDown"].includes(e.key)&&e.key!==" "){ e.preventDefault(); e.stopPropagation(); return; } if(e.key==="Escape"){ e.preventDefault(); e.stopPropagation(); fecharTour(); } else if(e.key==="ArrowRight"){ e.preventDefault(); tourVai(1); } else if(e.key==="ArrowLeft"){ e.preventDefault(); tourVai(-1); } }
 function tourVai(d){ const P=tourPassos(); tourI=Math.max(0,tourI+d); if(tourI>=P.length){ fecharTour(); return; } tourMostra(); }
 function tourMostra(){
   const P=tourPassos(); if(!P.length){ fecharTour(); return; } tourI=Math.min(tourI,P.length-1);
